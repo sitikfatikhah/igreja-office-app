@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\SettingsService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -45,6 +46,7 @@ class Attendance extends Model
     {
         return $this->belongsTo(User::class);
     }
+
     public function leaveRequest(): BelongsTo
     {
         return $this->belongsTo(LeaveRequest::class);
@@ -62,17 +64,20 @@ class Attendance extends Model
 
     public static function officeLatitude(): float
     {
-        return (float) config('attendance.office_latitude');
+        return (float) app(SettingsService::class)
+            ->require('attendance.office_latitude');
     }
 
     public static function officeLongitude(): float
     {
-        return (float) config('attendance.office_longitude');
+        return (float) app(SettingsService::class)
+            ->require('attendance.office_longitude');
     }
 
     public static function officeRadius(): float
     {
-        return (float) config('attendance.radius', 200);
+        return (float) app(SettingsService::class)
+            ->require('attendance.radius');
     }
 
     public static function calculateDistanceMeters(
@@ -140,8 +145,8 @@ class Attendance extends Model
             return false;
         }
 
-        $checkInTime = app(\App\Services\SettingsService::class)
-            ->get('attendance.check_in_time', '08:00');
+        $checkInTime = app(SettingsService::class)
+            ->require('attendance.check_in_time');
 
         [$hour, $minute] = explode(':', str_pad($checkInTime, 5, ':00', STR_PAD_RIGHT));
 
@@ -151,11 +156,11 @@ class Attendance extends Model
 
         return $this->check_in->greaterThan($officeHour);
     }
-    
+
     public function getTotalDaysAttribute(): float
     {
-        $workingHours = (float) app(\App\Services\SettingsService::class)
-            ->get('attendance.working_hours_per_day', 8);
+        $workingHours = (float) app(SettingsService::class)
+            ->require('attendance.working_hours_per_day');
 
         return $workingHours > 0
             ? round($this->total_hours / $workingHours, 2)
@@ -164,8 +169,8 @@ class Attendance extends Model
 
     public function getOvertimeHoursAttribute(): float
     {
-        $workingHours = (float) app(\App\Services\SettingsService::class)
-            ->get('attendance.working_hours_per_day', 8);
+        $workingHours = (float) app(SettingsService::class)
+            ->require('attendance.working_hours_per_day');
 
         return max(0, round($this->total_hours - $workingHours, 2));
     }

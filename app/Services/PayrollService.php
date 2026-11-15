@@ -5,20 +5,14 @@ namespace App\Services;
 use App\Models\Allowance;
 use App\Models\Attendance;
 use App\Models\AttendanceReport;
-use App\Models\Compensations;
-use App\Models\EmployeeWorkSchedule;
 use App\Models\LoanInstallments;
 use App\Models\Overtimes;
-use App\Models\PayrollDetail;
 use App\Models\Payrolls;
-use App\Services\LoanDeductionService;
-use Carbon\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class PayrollService
 {
-     public function __construct(
+    public function __construct(
         protected SettingsService $settings,
         protected LoanDeductionService $loanDeductionService,
     ) {}
@@ -35,7 +29,7 @@ class PayrollService
             $user = $attendanceReport->user;
 
             $attendances = Attendance::query()
-                ->select(['user_id','date','check_in','check_out'])
+                ->select(['user_id', 'date', 'check_in', 'check_out'])
                 ->where('user_id', $attendanceReport->user_id)
                 ->whereBetween('date', [
                     $attendanceReport->start_date,
@@ -52,7 +46,7 @@ class PayrollService
             */
 
             // $workingDays = $attendanceReport->total_present;
-            
+
             // $presentDays = $attendanceReport->total_present;
             // $absentDays  = $attendanceReport->total_absent;
             // $leaveDays = $attendanceReport->total_leave;
@@ -72,22 +66,21 @@ class PayrollService
 
             $compensation = $user->compensation;
 
-            if (!$compensation) {
+            if (! $compensation) {
                 throw new \Exception('Employee has no compensation.');
             }
 
             $basicSalary = $compensation->basic_salary;
-           
 
             $details->push([
-                'type'=>'earning',
-                'category'=>'basic_salary',
-                'description'=>'Basic Salary',
-                'qty'=>1,
-                'rate'=>$basicSalary,
-                'amount'=>$basicSalary,
-                'reference_type'=> null,
-                'reference_id'=> null,
+                'type' => 'earning',
+                'category' => 'basic_salary',
+                'description' => 'Basic Salary',
+                'qty' => 1,
+                'rate' => $basicSalary,
+                'amount' => $basicSalary,
+                'reference_type' => null,
+                'reference_id' => null,
             ]);
 
             /*
@@ -144,10 +137,10 @@ class PayrollService
                 ])
                 ->get();
 
-            $freeHours = (float) $this->settings->get('payroll.free_overtime_hours');
-            $maxHours = (float) $this->settings->get('payroll.max_paid_overtime_hours');
-            $overtimeRate = (float) $this->settings->get('payroll.overtime_rate');
-            $monthlyHours = (float) $this->settings->get('payroll.monthly_working_hours');
+            $freeHours = (float) $this->settings->require('payroll.free_overtime_hours');
+            $maxHours = (float) $this->settings->require('payroll.max_paid_overtime_hours');
+            $overtimeRate = (float) $this->settings->require('payroll.overtime_rate');
+            $monthlyHours = (float) $this->settings->require('payroll.monthly_working_hours');
 
             $paidHours = 0;
 
@@ -224,7 +217,7 @@ class PayrollService
                     'reference_id' => $loan->id,
                 ]);
             }
-            
+
             /*
             |--------------------------------------------------------------------------
             | Summary
@@ -334,9 +327,6 @@ class PayrollService
 
             return $payroll;
 
-
-           
         });
     }
-    
 }

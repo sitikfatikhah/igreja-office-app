@@ -8,78 +8,19 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class SettingsService
 {
     protected array $cache = [];
 
-    // public function __construct(
-    //     protected SettingsService $settings,
-    // ) {}
-    protected array $defaults = [
-        'general' => [
-            'company_name' => 'IGreja Office',
-            'company_email' => 'info@igreja.local',
-            'company_phone' => '+62 812-0000-0000',
-            'company_address' => 'Jl. Contoh No. 1',
-            'timezone' => 'Asia/Jakarta',
-            'logo' => null,
-        ],
-        'attendance' => [
-            'office_latitude' => -6.211197166367241,
-            'office_longitude' => 106.56546102232565,
-            'radius' => 200,
-            'check_in_time' => '08:00',
-            'check_out_time' => '17:00',
-            'grace_period_minutes' => 15,
-            'working_hours_per_day' => 8,
-        ],
-        'leave' => [
-            'default_leave_days' => 12,
-            'max_leave_days_per_request' => 7,
-            'require_approval' => true,
-        ],
-        'payroll' => [
-            'currency' => 'IDR',
-            'payroll_cycle' => 'monthly',
-
-            'monthly_working_hours' => 173,
-            'free_overtime_hours' => 1,
-            'max_paid_overtime_hours' => 4,
-            'overtime_rate' => 1.5,
-
-            'tax_rate' => 0,
-
-            'prepared_by' => '',
-            'approved_by' => '',
-            'received_by' => '',
-        ],
-        'notifications' => [
-            'reminder_enabled' => true,
-            'reminder_before_minutes' => 15,
-        ],
-        'security' => [
-            'face_attendance_enabled' => false,
-        ],
-        'permissions' => [
-            'manage_settings' => 'super_admin',
-            'manage_company_profile' => 'super_admin',
-            'manage_attendance_settings' => 'admin',
-        ],
-    ];
-
     public function all(?User $user = null): array
     {
         $cacheKey = $user
-            ? 'user_' . $user->getAuthIdentifier()
+            ? 'user_'.$user->getAuthIdentifier()
             : 'global';
 
         if (! isset($this->cache[$cacheKey])) {
-            $this->cache[$cacheKey] = array_replace_recursive(
-                $this->defaults,
-                $this->loadFromDatabase($user)
-            );
+            $this->cache[$cacheKey] = $this->loadFromDatabase($user);
         }
 
         return $this->cache[$cacheKey];
@@ -88,6 +29,19 @@ class SettingsService
     public function get(string $key, mixed $default = null, ?User $user = null): mixed
     {
         return data_get($this->all($user), $key, $default);
+    }
+
+    public function require(string $key, ?User $user = null): mixed
+    {
+        $settings = $this->all($user);
+
+        if (! Arr::has($settings, $key) || Arr::get($settings, $key) === null) {
+            throw new \LogicException(
+                "Setting [{$key}] has not been configured. Configure it from Filament Settings before using this feature."
+            );
+        }
+
+        return Arr::get($settings, $key);
     }
 
     public function put(array $data): void
@@ -105,27 +59,23 @@ class SettingsService
     {
         $data = $this->sanitizePayload($data);
 
-        $this->storeToDatabase($data);
+        $this->storeToDatabase($data, $role);
 
         $this->clearCache();
-
-        $this->apply($data, Auth::user());
     }
 
     public function putForPermission(string $permission, array $data): void
     {
         $data = $this->sanitizePayload($data);
 
-        $this->storeToDatabase($data);
+        $this->storeToDatabase($data, null, $permission);
 
         $this->clearCache();
-
-        $this->apply($data, Auth::user());
     }
 
     public function getCompanyName(?User $user = null): string
     {
-        return (string) $this->get('general.company_name', 'IGreja Office', $user);
+        return (string) $this->require('general.company_name', $user);
     }
 
     public function getCompanyLogo(?User $user = null): string
@@ -154,7 +104,6 @@ class SettingsService
 
         return Storage::disk('public')->url($logo);
 
-        
     }
 
     public function saveLogo(mixed $file): ?string
@@ -196,35 +145,35 @@ class SettingsService
         }
 
         $map = [
-            'general.company_name'                     => 'app.name',
+            'general.company_name' => 'app.name',
 
-            'attendance.office_latitude'              => 'attendance.office_latitude',
-            'attendance.office_longitude'             => 'attendance.office_longitude',
-            'attendance.radius'                       => 'attendance.radius',
-            'attendance.check_in_time'                => 'attendance.check_in_time',
-            'attendance.check_out_time'               => 'attendance.check_out_time',
-            'attendance.grace_period_minutes'         => 'attendance.grace_period_minutes',
-            'attendance.working_hours_per_day'        => 'attendance.working_hours_per_day',
+            'attendance.office_latitude' => 'attendance.office_latitude',
+            'attendance.office_longitude' => 'attendance.office_longitude',
+            'attendance.radius' => 'attendance.radius',
+            'attendance.check_in_time' => 'attendance.check_in_time',
+            'attendance.check_out_time' => 'attendance.check_out_time',
+            'attendance.grace_period_minutes' => 'attendance.grace_period_minutes',
+            'attendance.working_hours_per_day' => 'attendance.working_hours_per_day',
 
-            'leave.default_leave_days'                => 'leave.default_leave_days',
-            'leave.max_leave_days_per_request'        => 'leave.max_leave_days_per_request',
-            'leave.require_approval'                  => 'leave.require_approval',
+            'leave.default_leave_days' => 'leave.default_leave_days',
+            'leave.max_leave_days_per_request' => 'leave.max_leave_days_per_request',
+            'leave.require_approval' => 'leave.require_approval',
 
-            'payroll.currency'                        => 'payroll.currency',
-            'payroll.payroll_cycle'                   => 'payroll.payroll_cycle',
-            'payroll.monthly_working_hours'           => 'payroll.monthly_working_hours',
-            'payroll.free_overtime_hours'             => 'payroll.free_overtime_hours',
-            'payroll.max_paid_overtime_hours'         => 'payroll.max_paid_overtime_hours',
-            'payroll.overtime_rate'                   => 'payroll.overtime_rate',
-            'payroll.tax_rate'                        => 'payroll.tax_rate',
-            'payroll.prepared_by'                     => 'payroll.prepared_by',
-            'payroll.approved_by'                     => 'payroll.approved_by',
-            'payroll.received_by'                     => 'payroll.received_by',
+            'payroll.currency' => 'payroll.currency',
+            'payroll.payroll_cycle' => 'payroll.payroll_cycle',
+            'payroll.monthly_working_hours' => 'payroll.monthly_working_hours',
+            'payroll.free_overtime_hours' => 'payroll.free_overtime_hours',
+            'payroll.max_paid_overtime_hours' => 'payroll.max_paid_overtime_hours',
+            'payroll.overtime_rate' => 'payroll.overtime_rate',
+            'payroll.tax_rate' => 'payroll.tax_rate',
+            'payroll.prepared_by' => 'payroll.prepared_by',
+            'payroll.approved_by' => 'payroll.approved_by',
+            'payroll.received_by' => 'payroll.received_by',
 
-            'notifications.reminder_enabled'          => 'notifications.reminder_enabled',
-            'notifications.reminder_before_minutes'   => 'notifications.reminder_before_minutes',
+            'notifications.reminder_enabled' => 'notifications.reminder_enabled',
+            'notifications.reminder_before_minutes' => 'notifications.reminder_before_minutes',
 
-            'security.face_attendance_enabled'        => 'security.face_attendance_enabled',
+            'security.face_attendance_enabled' => 'security.face_attendance_enabled',
         ];
 
         foreach ($map as $settingKey => $configKey) {
@@ -307,16 +256,16 @@ class SettingsService
                 Setting::updateOrCreate(
 
                     [
-                        'key'        => $key,
-                        'group'      => $group,
-                        'scope'      => $scope,
-                        'role'       => $role,
+                        'key' => $key,
+                        'group' => $group,
+                        'scope' => $scope,
+                        'role' => $role,
                         'permission' => $permission,
                     ],
 
                     [
-                        'value'      => $this->encodeValue($value),
-                        'type'       => match (true) {
+                        'value' => $this->encodeValue($value),
+                        'type' => match (true) {
                             is_bool($value) => 'boolean',
                             is_numeric($value) => 'number',
                             is_array($value) => 'array',

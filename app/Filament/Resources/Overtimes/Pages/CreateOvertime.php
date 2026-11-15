@@ -58,7 +58,7 @@ class CreateOvertime extends CreateRecord
 
         $data['total_hours'] = $requestedHours;
 
-        $workingHoursPerDay = (float) $this->settings->get(
+        $workingHoursPerDay = (float) $this->settings->require(
             'attendance.working_hours_per_day'
         );
 
@@ -79,8 +79,7 @@ class CreateOvertime extends CreateRecord
 
         if ($requestedHours > $actualHours) {
             throw ValidationException::withMessages([
-                'total_hours' =>
-                    "Permintaan lembur ({$requestedHours} jam) melebihi lembur aktual ({$actualHours} jam).",
+                'total_hours' => "Permintaan lembur ({$requestedHours} jam) melebihi lembur aktual ({$actualHours} jam).",
             ]);
         }
 
@@ -102,11 +101,11 @@ class CreateOvertime extends CreateRecord
 
         $basicSalary = $user->compensation?->basic_salary ?? 0;
 
-        $monthlyHours = (float) $this->settings->get('payroll.monthly_working_hours');
+        $monthlyHours = (float) $this->settings->require('payroll.monthly_working_hours');
 
-        $freeHours = (float) $this->settings->get('payroll.free_overtime_hours');
+        $freeHours = (float) $this->settings->require('payroll.free_overtime_hours');
 
-        $maxHours = (float) $this->settings->get('payroll.max_paid_overtime_hours');
+        $maxHours = (float) $this->settings->require('payroll.max_paid_overtime_hours');
 
         $hourlyRate = $basicSalary / max($monthlyHours, 1);
 

@@ -163,9 +163,9 @@
 
         <script>
         window.appSettings = {
-            office_latitude: @json($settings->get('attendance.office_latitude')),
-            office_longitude: @json($settings->get('attendance.office_longitude')),
-            radius: @json($settings->get('attendance.radius')),
+            office_latitude: @json($settings->require('attendance.office_latitude')),
+            office_longitude: @json($settings->require('attendance.office_longitude')),
+            radius: @json($settings->require('attendance.radius')),
         };
         </script>
 

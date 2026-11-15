@@ -9,8 +9,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\TimePicker;
 use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
@@ -24,15 +24,14 @@ use UnitEnum;
 
 class Settings extends Page implements HasForms
 {
-    use InteractsWithForms;
-
     use HasPageShield;
+    use InteractsWithForms;
 
     protected string $view = 'filament.pages.settings';
 
-    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-cog-6-tooth';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-cog-6-tooth';
 
-    protected static string | UnitEnum | null $navigationGroup = 'System';
+    protected static string|UnitEnum|null $navigationGroup = 'System';
 
     protected static ?int $navigationSort = 99;
 
@@ -88,7 +87,7 @@ class Settings extends Page implements HasForms
                             ])
                             ->required()
                             ->helperText('Zona waktu kerja.'),
-                ]),
+                    ]),
 
                 Section::make('Attendance Configuration')
                     ->description('Aturan absensi')
@@ -96,23 +95,28 @@ class Settings extends Page implements HasForms
                         TextInput::make('attendance.office_latitude')
                             ->label('Office Latitude')
                             ->numeric()
+                            ->required()
                             ->step('0.0000001')
                             ->helperText('Lintang kantor.'),
                         TextInput::make('attendance.office_longitude')
                             ->label('Office Longitude')
                             ->numeric()
+                            ->required()
                             ->step('0.0000001')
                             ->helperText('Bujur kantor.'),
                         TextInput::make('attendance.radius')
                             ->label('Attendance Radius (meters)')
                             ->numeric()
+                            ->required()
                             ->minValue(50)
                             ->helperText('Jarak absensi.'),
                         TimePicker::make('attendance.check_in_time')
                             ->label('Default Check In Time')
+                            ->required()
                             ->helperText('Jam masuk default.'),
                         TimePicker::make('attendance.check_out_time')
                             ->label('Default Check Out Time')
+                            ->required()
                             ->helperText('Jam pulang default.'),
                         TextInput::make('attendance.grace_period_minutes')
                             ->label('Grace Period (minutes)')
@@ -122,9 +126,10 @@ class Settings extends Page implements HasForms
                         TextInput::make('attendance.working_hours_per_day')
                             ->label('Working Hours Per Day')
                             ->numeric()
+                            ->required()
                             ->minValue(1)
                             ->helperText('Jam kerja harian.'),
-                ]),
+                    ]),
 
                 Section::make('Leave Management')
                     ->description('Kebijakan cuti')
@@ -142,20 +147,23 @@ class Settings extends Page implements HasForms
                         Checkbox::make('leave.require_approval')
                             ->label('Require Approval For Leave Requests')
                             ->helperText('Wajib persetujuan.'),
-                ]),
+                    ]),
                 Section::make('Overtime Management')
                     ->description('Overtime Setting')
                     ->schema([
                         TextInput::make('payroll.free_overtime_hours')
                             ->label('Free Overtime Hours')
+                            ->numeric()
+                            ->required()
                             ->minValue(0)
                             ->helperText('Free Overtime Hours'),
                         TextInput::make('payroll.max_paid_overtime_hours')
                             ->label('Max paid overtime Per Request')
                             ->numeric()
+                            ->required()
                             ->minValue(1)
                             ->helperText('MMax paid overtime Per Request.'),
-                ]),
+                    ]),
 
                 Section::make('Payroll Settings')
                     ->description('Default penggajian')
@@ -173,9 +181,16 @@ class Settings extends Page implements HasForms
                             ])
                             ->required()
                             ->helperText('Siklus pembayaran.'),
+                        TextInput::make('payroll.monthly_working_hours')
+                            ->label('Monthly Working Hours')
+                            ->numeric()
+                            ->required()
+                            ->minValue(1)
+                            ->helperText('Total jam kerja bulanan untuk perhitungan payroll.'),
                         TextInput::make('payroll.overtime_rate')
                             ->label('Overtime Rate')
                             ->numeric()
+                            ->required()
                             ->step('0.1')
                             ->helperText('Nilai lembur.'),
                         TextInput::make('payroll.tax_rate')
@@ -183,14 +198,14 @@ class Settings extends Page implements HasForms
                             ->numeric()
                             ->step('0.01')
                             ->helperText('Tarif pajak.'),
-                ]),
+                    ]),
                 Section::make('Payroll Approval')
                     ->description('Default Approval')
                     ->schema([
                         TextInput::make('payroll.prepared_by'),
                         TextInput::make('payroll.approved_by'),
                         TextInput::make('payroll.received_by'),
-                ]),
+                    ]),
 
                 Section::make('Notifications')
                     ->description('Pengingat otomatis')
@@ -203,7 +218,7 @@ class Settings extends Page implements HasForms
                             ->numeric()
                             ->minValue(1)
                             ->helperText('Jeda pengingat.'),
-                ]),
+                    ]),
 
                 Section::make('Security & Access')
                     ->description('Kontrol keamanan')
@@ -211,7 +226,7 @@ class Settings extends Page implements HasForms
                         Checkbox::make('security.face_attendance_enabled')
                             ->label('Enable Face Attendance')
                             ->helperText('Aktifkan absensi wajah.'),
-                ]),
+                    ]),
 
                 ...($canManageRoleSettings ? [
                     Section::make('Role & Permission Settings')

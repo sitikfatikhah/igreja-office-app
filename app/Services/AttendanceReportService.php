@@ -59,6 +59,7 @@ class AttendanceReportService
             // Lewati hari libur sesuai jadwal libur karyawan
             if (! $scheduleService->isWorkingDay($user, $period)) {
                 $period->addDay();
+
                 continue;
             }
 
@@ -76,12 +77,11 @@ class AttendanceReportService
                 );
 
                 $totalHours += $hours;
-            
+
                 $totalOvertime += $this->calculateOvertimeForDate(
                     $user,
                     Carbon::parse($attendance->date)
                 );
-                
 
             } elseif ($leaveDays->has($key)) {
 
@@ -142,6 +142,7 @@ class AttendanceReportService
         while ($date->lte(Carbon::parse($report->end_date))) {
             if (! $scheduleService->isWorkingDay($user, $date)) {
                 $date->addDay();
+
                 continue;
             }
 
@@ -191,7 +192,7 @@ class AttendanceReportService
 
     protected function calculateTotalHours($checkIn, $checkOut): float
     {
-        if (!$checkIn || !$checkOut) {
+        if (! $checkIn || ! $checkOut) {
             return 0;
         }
 
@@ -204,20 +205,20 @@ class AttendanceReportService
 
     protected function calculateLate($checkIn): float
     {
-        if (!$checkIn) {
+        if (! $checkIn) {
             return 0;
         }
 
         $checkIn = Carbon::parse($checkIn);
 
-        $startTime = $this->settings->get('attendance.check_in_time');
+        $startTime = $this->settings->require('attendance.check_in_time');
 
         if (strlen($startTime) <= 5) {
-            $startTime = $startTime . ':00';
+            $startTime = $startTime.':00';
         }
 
         $officeStart = Carbon::parse(
-            $checkIn->format('Y-m-d') . ' ' . $startTime
+            $checkIn->format('Y-m-d').' '.$startTime
         );
 
         if ($checkIn->lte($officeStart)) {
@@ -250,7 +251,7 @@ class AttendanceReportService
             $attendance->check_out
         );
 
-        $workingHoursPerDay = (float) $this->settings->get(
+        $workingHoursPerDay = (float) $this->settings->require(
             'attendance.working_hours_per_day'
         );
 
