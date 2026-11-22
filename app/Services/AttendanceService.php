@@ -4,12 +4,11 @@ namespace App\Services;
 
 use App\Models\Attendance;
 use App\Models\User;
-use Carbon\Carbon;
 
 class AttendanceService
 {
     /**
-     * Parse coordinate inputs from form payload.
+     * @return array{0: ?float, 1: ?float, 2: ?string}
      */
     public function parseCoordinates(array $data): array
     {
@@ -21,14 +20,13 @@ class AttendanceService
             ? (float) $data['longitude']
             : null;
 
-        $locationName = $data['location_name'] ?? null;
+        $locationName = isset($data['location_name']) && $data['location_name'] !== ''
+            ? (string) $data['location_name']
+            : null;
 
         return [$latitude, $longitude, $locationName];
     }
 
-    /**
-     * Check whether given coordinates are within allowed office radius.
-     */
     public function isCheckInLocationAllowed(?float $latitude, ?float $longitude): bool
     {
         if ($latitude === null || $longitude === null) {
@@ -39,28 +37,26 @@ class AttendanceService
             $latitude,
             $longitude,
             Attendance::officeLatitude(),
-            Attendance::officeLongitude()
+            Attendance::officeLongitude(),
         );
 
         return $distance <= Attendance::officeRadius();
     }
 
-    /**
-     * Get today's attendance record for a user.
-     */
     public function getAttendanceToday(User $user): ?Attendance
     {
         return Attendance::query()
-            ->where('user_id', $user->id)
+            ->whereBelongsTo($user)
             ->whereDate('date', today())
             ->first();
     }
 
-    /**
-     * Perform check-out update on existing attendance record.
-     */
-    public function handleCheckOut(Attendance $attendance, ?float $latitude, ?float $longitude, ?string $locationName): Attendance
-    {
+    public function handleCheckOut(
+        Attendance $attendance,
+        ?float $latitude,
+        ?float $longitude,
+        ?string $locationName,
+    ): Attendance {
         $attendance->update([
             'check_out' => now(),
             'check_out_latitude' => $latitude,
@@ -71,20 +67,23 @@ class AttendanceService
         return $attendance->fresh();
     }
 
-    /**
-     * Prepare form data for creating a new check-in attendance.
-     */
-    public function prepareCheckInData(User $user, ?float $latitude, ?float $longitude, ?string $locationName, array $formState = []): array
-    {
+    public function prepareCheckInData(
+        User $user,
+        ?float $latitude,
+        ?float $longitude,
+        ?string $locationName,
+        array $formState = [],
+    ): array {
         return array_replace($formState, [
             'user_id' => $user->id,
-            'date' => today(),
-            'check_in' => now(),
             'nip' => $user->nip,
             'position' => $user->position,
+            'date' => today()->toDateString(),
+            'check_in' => now(),
             'check_in_latitude' => $latitude,
             'check_in_longitude' => $longitude,
             'check_in_location_name' => $locationName,
+            'status' => 'present',
         ]);
     }
 }

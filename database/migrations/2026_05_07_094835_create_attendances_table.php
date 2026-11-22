@@ -40,10 +40,5 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('attendances');
-        Schema::table('attendances', function (Blueprint $table) {
-            $table->dropColumn('face_verified');
-            $table->dropColumn('status');
-            $table->dropColumn('leave_request_id');
-        });
     }
 };

@@ -74,9 +74,9 @@ class CreateAttendance extends CreateRecord
      * Validasi lokasi absensi.
      */
     protected function isCheckInLocationAllowed(
-            ?float $latitude,
-            ?float $longitude
-        ): bool {
+        ?float $latitude,
+        ?float $longitude
+    ): bool {
 
         if ($latitude === null || $longitude === null) {
 
@@ -134,6 +134,18 @@ class CreateAttendance extends CreateRecord
             Notification::make()
                 ->title('GPS belum ditemukan')
                 ->body('Mohon tunggu hingga lokasi berhasil diperoleh.')
+                ->danger()
+                ->send();
+
+            $this->halt();
+
+            return [];
+        }
+
+        if (! ($data['face_verified'] ?? false)) {
+            Notification::make()
+                ->title('Verifikasi wajah gagal')
+                ->body('Wajah harus berhasil diverifikasi sebelum absensi disimpan.')
                 ->danger()
                 ->send();
 
@@ -215,17 +227,27 @@ class CreateAttendance extends CreateRecord
             $data['location_name']
         );
 
-        Notification::make()
-            ->title('Check-in berhasil')
-            ->success()
-            ->send();
-
         return $data;
     }
-
 
     protected function getRedirectUrl(): string
     {
         return AttendanceResource::getUrl('index');
+    }
+
+    protected function afterCreate(): void
+    {
+        logger()->info('ATTENDANCE RECORD CREATED SUCCESSFULLY', [
+            'attendance_id' => $this->record->id,
+            'user_id' => $this->record->user_id,
+            'date' => $this->record->date,
+            'check_in' => $this->record->check_in,
+        ]);
+
+        Notification::make()
+            ->title('Check-in berhasil')
+            ->body('Data kehadiran berhasil disimpan ke database.')
+            ->success()
+            ->send();
     }
 }
